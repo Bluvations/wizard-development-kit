@@ -1,0 +1,73 @@
+{
+  "name": "@bluvations/wizard-development-kit",
+  "version": "0.1.0",
+  "description": "Wizard Development Kit (WDK) — deploy Conjure CX module repos interdependently across stages, with or without the conjure CLI.",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "main": "dist/lib/index.js",
+  "types": "dist/lib/index.d.ts",
+  "bin": {
+    "conjure": "dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/lib/index.d.ts",
+      "require": "./dist/lib/index.js",
+      "import": "./dist/lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bluvations/wizard-development-kit.git"
+  },
+  "homepage": "https://github.com/bluvations/wizard-development-kit",
+  "bugs": "https://github.com/bluvations/wizard-development-kit/issues",
+  "keywords": [
+    "wdk",
+    "conjure",
+    "cdk",
+    "aws",
+    "infrastructure"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1185.0",
+    "@aws-sdk/client-dynamodb": "^3.1185.0",
+    "@aws-sdk/client-sts": "^3.1185.0",
+    "@aws-sdk/credential-providers": "^3.1185.0",
+    "@aws-sdk/util-dynamodb": "^3.996.9",
+    "commander": "^14.0.1",
+    "picocolors": "^1.1.1",
+    "prompts": "^2.4.2"
+  },
+  "peerDependencies": {
+    "aws-cdk-lib": "^2",
+    "constructs": "^10"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/prompts": "^2.4.9",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.4.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

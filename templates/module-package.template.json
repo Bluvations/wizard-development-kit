@@ -1,0 +1,21 @@
+{
+  "name": "wdk-{{MODULE_NAME_KEBAB}}",
+  "version": "0.1.0",
+  "private": true,
+  "description": "{{MODULE_DESCRIPTION}}",
+  "scripts": {
+    "synth": "cdk synth",
+    "deploy": "cdk deploy"
+  },
+  "dependencies": {
+    "@bluvations/wizard-development-kit": "^0.1.0",
+    "aws-cdk-lib": "^2",
+    "constructs": "^10"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "aws-cdk": "^2.1149.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3"
+  }
+}
