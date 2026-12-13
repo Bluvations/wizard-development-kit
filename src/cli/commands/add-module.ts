@@ -1,182 +1,102 @@
 import { Command } from 'commander';
 import prompts from 'prompts';
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import pc from 'picocolors';
-import { spawn } from 'child_process';
-import { DynamoDBClient, DescribeTableCommand, PutItemCommand } from '@aws-sdk/client-dynamodb';
-import { fromIni } from '@aws-sdk/credential-providers';
-import { getConfigTableName } from '../../lib/config-table';
-import { findProject, loadStageConfig, ModuleConfig } from '../shared/project';
+import { requireProject, loadStageConfig, ModuleConfig } from '../shared/project';
+import { createConfigTableClient, stageCredentialsProvider } from '../shared/setup/persist';
+import { readAnswersFile, runModuleSetup } from '../shared/setup/module-setup';
 
 export function createAddModuleCommand(): Command {
   return new Command('add-module')
-    .argument('<module-name>', 'Name of the module to add (bluvations/wdk-<name>)')
-    .description('Add a module to the current project (clones bluvations/wdk-<name>)')
-    .action(async (moduleName: string) => {
-      const trimmed = moduleName.trim();
-      if (!trimmed || !/^[a-z0-9-]+$/i.test(trimmed)) {
-        console.log(pc.red('❌ Module name must contain only letters, numbers, and hyphens.'));
-        return;
-      }
-
-      const project = findProject();
-      if (!project) {
-        console.log(pc.red('❌ No core.json found. Please run "conjure init" first.'));
-        return;
-      }
-      const stages: string[] = project.core.stages || [];
-      if (stages.length === 0) {
-        console.log(pc.red('❌ No stages found in core.json.'));
-        console.log(pc.gray('   Run "conjure add-stage" first.'));
-        return;
-      }
-
-      const { stageName } = await prompts({
-        type: 'select',
-        name: 'stageName',
-        message: 'Select a stage to configure this module for:',
-        choices: stages.map((s) => ({ title: s, value: s })),
-      });
+    .description('Clone and register a module from bluvations/wdk-<name>')
+    .argument('<name>', 'module name (clones github.com/bluvations/wdk-<name>)')
+    .option('--stage <stage>', 'stage to configure the module for')
+    .option('--answers <file>', 'JSON file with pre-filled setup answers')
+    .option('--yes', 'accept defaults/recommendations and skip the review')
+    .action(async (name: string, options: { stage?: string; answers?: string; yes?: boolean }) => {
+      const project = requireProject();
+      const stageName = options.stage ?? (await pickStage(project.core.stages ?? []));
       if (!stageName) return;
 
-      const stageConfig = loadStageConfig(project, stageName);
-      if (!stageConfig) {
-        console.log(pc.red(`❌ Stage "${stageName}" not found.`));
+      const stage = loadStageConfig(project, stageName);
+      if (!stage) {
+        console.log(pc.red(`❌ Stage "${stageName}" not found in wdk/`));
         return;
       }
 
-      const destDir = path.join(process.cwd(), trimmed);
-      if (fs.existsSync(destDir)) {
-        console.log(pc.red(`❌ Directory "${trimmed}" already exists.`));
+      const repoUrl = `https://github.com/bluvations/wdk-${name}.git`;
+      const targetDir = path.join(project.dir, name);
+      if (fs.existsSync(targetDir)) {
+        console.log(pc.red(`❌ Directory "${name}" already exists`));
         return;
       }
 
-      const repoUrl = `https://github.com/bluvations/wdk-${trimmed}.git`;
-      console.log(`📦 Adding module: ${pc.cyan(trimmed)}...`);
-      console.log(pc.gray(`   Cloning ${repoUrl} (branch: main)`));
-
-      const cloneOk = await new Promise<boolean>((resolve) => {
-        const p = spawn('git', ['clone', '--branch', 'main', '--single-branch', repoUrl, trimmed], {
-          cwd: process.cwd(),
-          stdio: 'inherit',
-          shell: false,
-        });
-        p.on('close', (code) => resolve(code === 0));
-        p.on('error', () => resolve(false));
-      });
-      if (!cloneOk) {
-        console.log(pc.red(`\n❌ Failed to add module "${trimmed}".`));
-        console.log(pc.gray('   Verify the repository exists and you have access:'));
-        console.log(pc.gray(`   bluvations/wdk-${trimmed} (branch: main)`));
-        process.exit(1);
-      }
-
-      const moduleConfigPath = path.join(destDir, 'module-config.json');
-      if (!fs.existsSync(moduleConfigPath)) {
-        console.log(pc.yellow(`\n⚠️  module-config.json not found in ${trimmed}/. Skipping setup questions.`));
-        console.log(pc.green(`\n✅ Module added: ${trimmed}/`));
+      console.log(`📦 Cloning ${repoUrl}...`);
+      const clone = spawnSync('git', ['clone', '--branch', 'main', '--single-branch', repoUrl, targetDir], { stdio: 'inherit' });
+      if (clone.status !== 0) {
+        console.log(pc.red('❌ git clone failed'));
         return;
       }
 
-      const moduleConfig: ModuleConfig = JSON.parse(fs.readFileSync(moduleConfigPath, 'utf-8'));
-      const setupQuestions = moduleConfig.setupQuestions || [];
-      if (setupQuestions.length === 0) {
-        console.log(pc.green(`\n✅ Module added: ${trimmed}/`));
+      const configPath = path.join(targetDir, 'module-config.json');
+      if (!fs.existsSync(configPath)) {
+        console.log(pc.red('❌ Cloned repo has no module-config.json — not a WDK module'));
         return;
       }
+      const config: ModuleConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 
-      console.log(pc.cyan(`\n🧩 Module setup for stage: ${stageName}`));
-
-      const promptDefs = setupQuestions.map((q): prompts.PromptObject => {
-        if (q.choices && q.choices.length > 0) {
-          return {
-            type: 'select',
-            name: q.propertyName,
-            message: q.message,
-            choices: q.choices.map((c) => ({ title: c.name, value: c.value })),
-          };
+      // Hooks import the module's own dependencies (e.g. AWS SDK clients),
+      // so dependencies must be installed before setup runs.
+      if (fs.existsSync(path.join(targetDir, 'package.json'))) {
+        console.log(pc.dim('\n📥 Installing module dependencies (npm install)...'));
+        const install = spawnSync('npm', ['install'], { cwd: targetDir, stdio: 'inherit' });
+        if (install.status !== 0) {
+          console.log(pc.red('❌ npm install failed in the module directory'));
+          return;
         }
-        if (q.type === 'boolean') {
-          return {
-            type: 'confirm',
-            name: q.propertyName,
-            message: q.message,
-            initial: Boolean(q.default),
-          };
-        }
-        return {
-          type: 'text',
-          name: q.propertyName,
-          message: q.message,
-          initial: q.default === undefined ? undefined : String(q.default),
-          validate: (input: string) => {
-            if (q.type === 'number' && input.trim() !== '' && Number.isNaN(Number(input))) {
-              return 'Please enter a valid number';
-            }
-            if (q.type === 'json' && input.trim() !== '') {
-              try {
-                JSON.parse(input);
-              } catch {
-                return 'Please enter valid JSON';
-              }
-            }
-            return true;
-          },
-        };
-      });
-
-      const answers = await prompts(promptDefs);
-
-      const tableName = getConfigTableName(project.core.projectPrefix, stageName);
-      const client = new DynamoDBClient({
-        region: stageConfig.region,
-        credentials:
-          stageConfig.awsProfile !== 'inherit' ? fromIni({ profile: stageConfig.awsProfile }) : undefined,
-      });
-
-      console.log(pc.cyan(`\n📝 Saving module setup to DynamoDB config table: ${tableName}`));
-      try {
-        await client.send(new DescribeTableCommand({ TableName: tableName }));
-      } catch (e) {
-        console.log(pc.red(`\n❌ DynamoDB config table not found or not accessible: ${tableName}`));
-        console.log(pc.gray(`   ${(e as Error).message}`));
-        console.log(pc.gray('   Fix: run "conjure add-stage" for this stage, then try again.'));
-        process.exit(1);
       }
 
-      const setupStackName = `${trimmed}.setup`;
-      for (const q of setupQuestions) {
-        const rawValue = answers[q.propertyName];
-        const valueStr = typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue);
+      let presets: Record<string, unknown> | undefined;
+      if (options.answers) {
         try {
-          await client.send(
-            new PutItemCommand({
-              TableName: tableName,
-              Item: {
-                stackName: { S: setupStackName },
-                propertyName: { S: q.propertyName },
-                value: { S: valueStr },
-                type: { S: q.type },
-              },
-            })
-          );
+          presets = readAnswersFile(options.answers);
         } catch (e) {
-          console.log(pc.red(`\n❌ Failed to write setup value "${q.propertyName}" to DynamoDB.`));
-          console.log(pc.gray(`   ${(e as Error).message}`));
-          process.exit(1);
+          console.log(pc.red(`❌ ${(e as Error).message}`));
+          return;
         }
       }
 
-      const merged = Array.from(
-        new Set([
-          ...(moduleConfig.requiredInputs || []),
-          ...setupQuestions.map((q) => `${setupStackName}.${q.propertyName}`),
-        ])
-      );
-      moduleConfig.requiredInputs = merged;
-      fs.writeFileSync(moduleConfigPath, JSON.stringify(moduleConfig, null, 2));
-
-      console.log(pc.green(`\n✅ Module added and configured: ${trimmed}/`));
+      const outcome = await runModuleSetup({
+        moduleDir: targetDir,
+        moduleConfig: config,
+        stage: stageName,
+        prefix: project.core.projectPrefix,
+        account: stage.accountNumber,
+        region: stage.region,
+        awsProfile: stage.awsProfile,
+        credentials: stageCredentialsProvider(stage.awsProfile),
+        presets,
+        yes: options.yes,
+        client: createConfigTableClient(stage.region, stage.awsProfile),
+      });
+      if (outcome === 'saved') {
+        console.log(pc.green(`\n🎉 Module "${name}" added to stage "${stageName}"!`));
+        console.log(pc.gray(`   Deploy with: conjure deploy ${stageName} ${name}`));
+      } else if (outcome === 'no-setup') {
+        console.log(pc.green(`\n🎉 Module "${name}" added (no setup questions).`));
+      }
     });
+}
+
+async function pickStage(stages: string[]): Promise<string | undefined> {
+  if (stages.length === 1) return stages[0];
+  const { stage } = await prompts({
+    type: 'select',
+    name: 'stage',
+    message: 'Select stage to configure:',
+    choices: stages.map((s) => ({ title: s, value: s })),
+  });
+  return stage;
 }

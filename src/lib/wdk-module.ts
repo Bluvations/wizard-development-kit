@@ -89,6 +89,22 @@ export abstract class WdkModule<T extends WdkModuleProps = WdkModuleProps> exten
     return value;
   }
 
+  /**
+   * Read a guided-setup answer saved by `conjure add-module` / `conjure configure`.
+   * Values are stored as strings; JSON-looking values are parsed so "true",
+   * numbers and arrays come back typed. Returns `fallback` when the answer is
+   * missing, "null" or empty.
+   */
+  protected getSetup<T>(propertyName: string, fallback: T): T {
+    const raw = this.loadedConfig[`${this.moduleName}.setup.${propertyName}`];
+    if (raw === undefined || raw === 'null' || raw === '') return fallback;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return raw as unknown as T;
+    }
+  }
+
   /** The foundation KMS key for this stage (created by the foundation stack). */
   protected getFoundationEncryptionKey(): kms.IKey {
     const keyArn = cdk.Fn.importValue(`${this.prefixName}-${this.stageName}-foundation-EncryptionKeyArn`);

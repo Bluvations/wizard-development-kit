@@ -48,6 +48,9 @@ export interface ModuleConfig {
   createdBy?: string;
   requiredInputs?: string[];
   outputs?: Array<{ propertyName: string; value: string; type: string }>;
+  /** Guided setup v2 (see lib/setup-types SetupSpec). */
+  setup?: import('../../lib/setup-types').SetupSpec;
+  /** Legacy flat question list — normalized to a single step. */
   setupQuestions?: Array<{
     propertyName: string;
     message: string;

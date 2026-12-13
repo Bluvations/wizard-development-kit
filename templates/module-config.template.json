@@ -5,5 +5,39 @@
   "createdBy": "{{CREATED_BY}}",
   "requiredInputs": [],
   "outputs": [],
-  "setupQuestions": []
+  "setup": {
+    "version": 2,
+    "intro": [
+      "This guided setup configures {{MODULE_NAME_KEBAB}} for your stage. Each step explains what it changes and recommends a sensible default."
+    ],
+    "hook": "setup/hook.mjs",
+    "steps": [
+      {
+        "id": "basics",
+        "title": "Basics",
+        "intro": [
+          "Core settings for this module. You can change them later with \"conjure configure {{MODULE_NAME_KEBAB}}\"."
+        ],
+        "questions": [
+          {
+            "propertyName": "enabled",
+            "type": "boolean",
+            "message": "Enable this module's resources?",
+            "help": ["When disabled the stack still deploys but creates no resources."],
+            "default": true,
+            "recommended": true,
+            "recommendedReason": "You added this module to use it."
+          },
+          {
+            "propertyName": "nameSuffix",
+            "type": "text",
+            "message": "Optional resource name suffix:",
+            "help": ["Appended to resource names; useful when deploying the same module twice."],
+            "default": "",
+            "validate": { "pattern": "^[a-z0-9-]*$", "message": "Lowercase letters, numbers and hyphens only" }
+          }
+        ]
+      }
+    ]
+  }
 }

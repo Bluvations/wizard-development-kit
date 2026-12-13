@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.2.0
+
+- Guided setup for modules: `module-config.json` gains a `setup` v2 block with
+  multi-step flows, per-question help, recommendations, and `when` conditions.
+  Legacy flat `setupQuestions` still work (normalized to one step).
+- Optional ESM setup hooks (`setup/hook.mjs`): `beforeStep` (skip steps, seed
+  defaults, set answers, show notes), async `validate` (e.g. live AWS lookups),
+  and `afterSetup`. `add-module` now runs `npm install` in the cloned module
+  before setup so hooks can use the module's own dependencies.
+- `add-module` accepts `--stage`, `--answers <file.json>` and `--yes`.
+- New `conjure configure <module-dir>` re-runs setup using the saved answers
+  as defaults.
+- `WdkModule.getSetup<T>(name, fallback)` reads typed setup answers from the
+  loaded config.
+- Fix: foundation stack now keeps the ConfigWriter provider up to date.
+
+## 0.1.0
+
+- Initial public release: `conjure` CLI (init, add-stage, create-module,
+  add-module, synth, deploy, synth-all, deploy-all, doctor, destroy), the
+  `WdkModule` base stack, DynamoDB config-table loader/writer, `WdkS3` and
+  `WdkKinesisStream` constructs, and the per-stage `FoundationStack`.
+- Every module is also deployable with plain `cdk` commands via `wdk:*`
+  context keys — no CLI or config table required.

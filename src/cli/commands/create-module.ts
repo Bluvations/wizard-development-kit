@@ -64,13 +64,16 @@ export function scaffoldModule(opts: ScaffoldOptions): string {
     [`${kebab}-app.ts`]: fill(read('module-app.template.ts')),
     [`${kebab}-stack.ts`]: fill(read('module-stack.template.ts')),
     'module-config.json': JSON.stringify(config, null, 2),
+    'setup/hook.mjs': read('module-hook.template.mjs'),
     'cdk.json': fill(read('module-cdk.template.json')),
     'package.json': fill(read('module-package.template.json')),
     'tsconfig.json': fill(read('module-tsconfig.template.json')),
     'README.md': fill(read('module-readme.template.md')),
   };
   for (const [name, content] of Object.entries(files)) {
-    fs.writeFileSync(path.join(moduleDir, name), content);
+    const filePath = path.join(moduleDir, name);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, content);
   }
   return moduleDir;
 }
@@ -130,7 +133,8 @@ export function createCreateModuleCommand(): Command {
         console.log(pc.green(`\n✨ Module created: ${name}/`));
         console.log(`    ├── ${name}-stack.ts    (CDK stack)`);
         console.log(`    ├── ${name}-app.ts      (CDK app entry)`);
-        console.log('    ├── module-config.json  (inputs/outputs/setup questions)');
+        console.log('    ├── module-config.json  (inputs/outputs/guided setup)');
+        console.log('    ├── setup/hook.mjs      (optional setup hook — delete if unused)');
         console.log('    ├── cdk.json / package.json / tsconfig.json / README.md');
         console.log('\n🚀 Next Steps:');
         console.log(pc.gray(`  1. cd ${name} && npm install`));

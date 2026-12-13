@@ -19,7 +19,7 @@ describe('CLI smoke', () => {
   it('--help lists all commands', () => {
     const out = execFileSync('node', [cliEntry, '--help'], { encoding: 'utf-8' });
     for (const cmd of [
-      'init', 'add-stage', 'create-module', 'add-module',
+      'init', 'add-stage', 'create-module', 'add-module', 'configure',
       'synth', 'deploy', 'synth-all', 'deploy-all', 'doctor', 'destroy',
     ]) {
       expect(out).toContain(cmd);
@@ -72,6 +72,7 @@ describe('CLI smoke', () => {
     for (const f of [
       'my-api-app.ts', 'my-api-stack.ts', 'module-config.json',
       'cdk.json', 'package.json', 'tsconfig.json', 'README.md',
+      'setup/hook.mjs',
     ]) {
       expect(fs.existsSync(path.join(dir, f)), f).toBe(true);
     }

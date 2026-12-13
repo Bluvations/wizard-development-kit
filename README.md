@@ -24,8 +24,22 @@ npx conjure deploy-all dev          # deploy every module in dependency order
 ```
 
 Other commands: `npx conjure synth <stage> <module>`, `npx conjure synth-all <stage>`,
-`npx conjure add-module <name>` (installs a `bluvations/wdk-<name>` module),
+`npx conjure add-module <name>` (installs a `bluvations/wdk-<name>` module and runs its
+guided setup; `--stage`, `--answers <file>`, `--yes`),
+`npx conjure configure <module-dir>` (re-run a module's guided setup),
 `npx conjure doctor`, `npx conjure destroy <stage> [module] [--dry-run]`.
+
+## Guided setup for module authors
+
+A module can define a guided setup in `module-config.json` under `"setup"`
+(version 2). Setup runs on `conjure add-module` and `conjure configure`:
+steps have intros, questions have help text, recommendations (★) and `when`
+conditions, and an optional ESM hook (`"hook": "setup/hook.mjs"`) can skip
+steps, seed defaults, set answers silently, and run live async validation
+(e.g. checking an AWS resource exists). Answers are saved to the stage
+config table as `<module>.setup.<property>` and read back inside the stack
+via `getSetup<T>(name, fallback)` on `WdkModule`. Full schema and hook API:
+https://www.conjure.cx/repos/wizard-development-kit
 
 ## Using modules with plain CDK
 
