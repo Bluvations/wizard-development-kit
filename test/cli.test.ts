@@ -88,11 +88,10 @@ describe('CLI smoke', () => {
 });
 
 describe('module repo naming', () => {
-  it('prefers bluvations/conjure-<name>, then legacy wdk-<name>', async () => {
-    const { moduleRepoCandidates } = await import('../src/cli/commands/add-module');
-    expect(moduleRepoCandidates('amazon-connect-foundation')).toEqual([
-      'https://github.com/bluvations/conjure-amazon-connect-foundation.git',
-      'https://github.com/bluvations/wdk-amazon-connect-foundation.git',
-    ]);
+  it('clones bluvations/conjure-<name>', async () => {
+    const { moduleRepoUrl } = await import('../src/cli/commands/add-module');
+    expect(moduleRepoUrl('amazon-connect-foundation')).toBe(
+      'https://github.com/bluvations/conjure-amazon-connect-foundation.git'
+    );
   });
 });

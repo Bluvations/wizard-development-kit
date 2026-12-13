@@ -31,7 +31,7 @@ export function createAddModuleCommand(): Command {
         console.log(pc.red(`❌ Directory "${name}" already exists`));
         return;
       }
-      const repoUrl = resolveModuleRepoUrl(name);
+      const repoUrl = moduleRepoUrl(name);
 
       console.log(`📦 Cloning ${repoUrl}...`);
       const clone = spawnSync('git', ['clone', '--branch', 'main', '--single-branch', repoUrl, targetDir], { stdio: 'inherit' });
@@ -90,20 +90,9 @@ export function createAddModuleCommand(): Command {
     });
 }
 
-/** Module repos are bluvations/conjure-<name>; older ones used bluvations/wdk-<name>. */
-export function moduleRepoCandidates(name: string): string[] {
-  return [`https://github.com/bluvations/conjure-${name}.git`, `https://github.com/bluvations/wdk-${name}.git`];
-}
-
-function resolveModuleRepoUrl(name: string): string {
-  const [preferred, legacy] = moduleRepoCandidates(name);
-  const probe = (url: string) =>
-    spawnSync('git', ['ls-remote', '--exit-code', '--heads', url, 'main'], {
-      stdio: 'ignore',
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-    }).status === 0;
-  if (probe(preferred)) return preferred;
-  return probe(legacy) ? legacy : preferred;
+/** Module repos are bluvations/conjure-<name>. */
+export function moduleRepoUrl(name: string): string {
+  return `https://github.com/bluvations/conjure-${name}.git`;
 }
 
 async function pickStage(stages: string[]): Promise<string | undefined> {

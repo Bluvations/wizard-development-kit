@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- `add-module` clones only `bluvations/conjure-<name>` (the `wdk-<name>` fallback is removed).
+
 ## 0.2.1
 
 - Module repos are now named `bluvations/conjure-<name>`. `add-module <name>` clones
