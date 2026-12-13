@@ -111,6 +111,15 @@ describe('setup schema', () => {
     expect(s.steps[0].id).toBe('x');
   });
 
+  it('accepts an array of recommended values on multiselect, rejects unknown ones', () => {
+    const q = (recommended: unknown) => ({
+      steps: [{ id: 's', title: 'S', questions: [{ propertyName: 'm', type: 'multiselect' as const, message: 'm?',
+        choices: [{ name: 'A', value: 'a' }, { name: 'B', value: 'b' }], recommended }] }],
+    });
+    expect(validateSetupSchema(q(['a', 'b']))).toEqual([]);
+    expect(validateSetupSchema(q(['a', 'z'])).join()).toMatch(/recommended value is not among its choices/);
+  });
+
   it('reports schema errors', () => {
     const errors = validateSetupSchema({
       steps: [

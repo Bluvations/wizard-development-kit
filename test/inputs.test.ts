@@ -50,6 +50,21 @@ describe('resolveInputs', () => {
     expect(out).toEqual({ 'a.b': 'ctx', 'c.d': 'file' });
   });
 
+  it('stores non-string file/context values as JSON so they round-trip', async () => {
+    fs.writeFileSync(
+      path.join(tmp, 'inputs.json'),
+      JSON.stringify({ 'm.setup.list': ['a', 'b'], 'm.setup.flag': false, 'm.setup.n': 24 })
+    );
+    const ctx = baseCtx({ inputs: { 'm.setup.obj': { k: 1 } }, inputsFile: path.join(tmp, 'inputs.json') });
+    const out = await resolveInputs(new cdk.App(), ['m.setup.list', 'm.setup.flag', 'm.setup.n', 'm.setup.obj'], ctx);
+    expect(out).toEqual({
+      'm.setup.list': '["a","b"]',
+      'm.setup.flag': 'false',
+      'm.setup.n': '24',
+      'm.setup.obj': '{"k":1}',
+    });
+  });
+
   it('file wins over table', async () => {
     fs.writeFileSync(path.join(tmp, 'inputs.json'), JSON.stringify({ 'a.b': 'file' }));
     const ctx = baseCtx({

@@ -20,21 +20,23 @@ export async function resolveInputs(
     new Set((requiredInputs || []).map((i) => i.trim()).filter(Boolean))
   );
   const resolved: LoadedConfig = {};
+  // Store non-strings as JSON (like the config table) so arrays/booleans/numbers round-trip.
+  const asInput = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
 
   // 1. explicit wdk:inputs context
   for (const key of required) {
     if (ctx.inputs[key] !== undefined) {
-      resolved[key] = String(ctx.inputs[key]);
+      resolved[key] = asInput(ctx.inputs[key]);
     }
   }
 
   // 2. inputs file (explicit wdk:inputsFile, or default wdk.inputs.<stage>.json)
   const missingAfterContext = required.filter((k) => !(k in resolved));
   if (missingAfterContext.length > 0 && ctx.inputsFile) {
-    const fileValues = readJsonFile<Record<string, string>>(path.resolve(ctx.inputsFile)) ?? {};
+    const fileValues = readJsonFile<Record<string, unknown>>(path.resolve(ctx.inputsFile)) ?? {};
     for (const key of missingAfterContext) {
       if (fileValues[key] !== undefined) {
-        resolved[key] = String(fileValues[key]);
+        resolved[key] = asInput(fileValues[key]);
       }
     }
   }

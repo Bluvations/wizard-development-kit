@@ -87,10 +87,12 @@ export function validateSetupSchema(setup: NormalizedSetup): string[] {
       if ((q.type === 'select' || q.type === 'multiselect') && !(q.choices?.length)) {
         errors.push(`${where}: ${q.type} requires non-empty "choices"`);
       }
+      const recommendedValues =
+        q.type === 'multiselect' && Array.isArray(q.recommended) ? q.recommended : [q.recommended];
       if (
         q.recommended !== undefined &&
         q.choices?.length &&
-        !q.choices.some((c) => c.value === q.recommended)
+        recommendedValues.some((r) => !q.choices!.some((c) => c.value === r))
       ) {
         errors.push(`${where}: recommended value is not among its choices`);
       }

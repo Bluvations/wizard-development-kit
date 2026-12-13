@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Fix: non-string values in `-c wdk:inputs` / inputs files (arrays, booleans, numbers) are stored as
+  JSON so `getSetup` reads them back typed (previously arrays became `"a,b"`).
+- Fix: the setup schema validator accepts an array of recommended values on `multiselect` questions.
+
 ## 0.2.2
 
 - `add-module` clones only `bluvations/conjure-<name>` (the `wdk-<name>` fallback is removed).
