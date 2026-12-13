@@ -1,7 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import { Construct } from 'constructs';
+import { Construct, IDependable } from 'constructs';
 import { ConfigWriter, getConfigTableName, LoadedConfig } from './config-table';
 
 export interface WdkModuleOutput {
@@ -42,6 +42,8 @@ export abstract class WdkModule<T extends WdkModuleProps = WdkModuleProps> exten
     'prefixName' | 'stageName' | 'moduleName' | 'loadedConfig' | 'publishOutputs' | 'outputs'
   >;
   private readonly moduleOutputs: WdkModuleOutput[] = [];
+  /** Constructs the ConfigWriter must wait for (e.g. the config table when this stack creates it). */
+  protected readonly publishDependencies: IDependable[] = [];
 
   constructor(scope: Construct, id: string, props: T) {
     super(scope, id, props);
@@ -64,11 +66,12 @@ export abstract class WdkModule<T extends WdkModuleProps = WdkModuleProps> exten
     this.initialize();
 
     if (props.publishOutputs && this.moduleOutputs.length > 0) {
-      new ConfigWriter(this, 'ConfigWriter', {
+      const writer = new ConfigWriter(this, 'ConfigWriter', {
         tableName: this.configTableName,
         stackName: this.moduleName,
         properties: this.moduleOutputs,
       });
+      writer.node.addDependency(...this.publishDependencies);
     }
   }
 

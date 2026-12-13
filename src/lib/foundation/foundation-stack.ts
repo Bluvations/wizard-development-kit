@@ -66,6 +66,7 @@ export class FoundationStack extends WdkModule<FoundationStackProps> {
     });
 
     configTable.node.addDependency(encryptionKey);
+    this.publishDependencies.push(configTable);
 
     const timestamp = new Date().toISOString();
     this.createOutput('CreatedAt', timestamp, 'string', true);

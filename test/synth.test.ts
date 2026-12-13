@@ -125,4 +125,23 @@ describe('FoundationStack synth', () => {
     expect(exportNames).toContain('acme-dev-foundation-EncryptionKeyArn');
     expect(exportNames).toContain('acme-dev-foundation-AccessLogsBucketName');
   });
+
+  it('writes its outputs only after the config table exists', () => {
+    const app = makeApp({});
+    const stack = new FoundationStack(app, 'acme-dev-foundation', {
+      prefixName: 'acme',
+      stageName: 'dev',
+      moduleName: 'foundation',
+      publishOutputs: true,
+      env: { account: '123456789012', region: 'us-east-1' },
+    });
+    const resources = Template.fromStack(stack).toJSON().Resources as Record<
+      string,
+      { Type: string; DependsOn?: string[] }
+    >;
+    const tableId = Object.keys(resources).find((id) => resources[id].Type === 'AWS::DynamoDB::Table')!;
+    const writers = Object.values(resources).filter((r) => r.Type === 'Custom::AWS');
+    expect(writers.length).toBeGreaterThan(0);
+    for (const w of writers) expect(w.DependsOn ?? []).toContain(tableId);
+  });
 });
