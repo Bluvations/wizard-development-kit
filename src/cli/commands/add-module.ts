@@ -10,8 +10,8 @@ import { readAnswersFile, runModuleSetup } from '../shared/setup/module-setup';
 
 export function createAddModuleCommand(): Command {
   return new Command('add-module')
-    .description('Clone and register a module from bluvations/wdk-<name>')
-    .argument('<name>', 'module name (clones github.com/bluvations/wdk-<name>)')
+    .description('Clone and register a module from bluvations/conjure-<name>')
+    .argument('<name>', 'module name (clones github.com/bluvations/conjure-<name>)')
     .option('--stage <stage>', 'stage to configure the module for')
     .option('--answers <file>', 'JSON file with pre-filled setup answers')
     .option('--yes', 'accept defaults/recommendations and skip the review')
@@ -26,12 +26,12 @@ export function createAddModuleCommand(): Command {
         return;
       }
 
-      const repoUrl = `https://github.com/bluvations/wdk-${name}.git`;
       const targetDir = path.join(project.dir, name);
       if (fs.existsSync(targetDir)) {
         console.log(pc.red(`❌ Directory "${name}" already exists`));
         return;
       }
+      const repoUrl = resolveModuleRepoUrl(name);
 
       console.log(`📦 Cloning ${repoUrl}...`);
       const clone = spawnSync('git', ['clone', '--branch', 'main', '--single-branch', repoUrl, targetDir], { stdio: 'inherit' });
@@ -88,6 +88,22 @@ export function createAddModuleCommand(): Command {
         console.log(pc.green(`\n🎉 Module "${name}" added (no setup questions).`));
       }
     });
+}
+
+/** Module repos are bluvations/conjure-<name>; older ones used bluvations/wdk-<name>. */
+export function moduleRepoCandidates(name: string): string[] {
+  return [`https://github.com/bluvations/conjure-${name}.git`, `https://github.com/bluvations/wdk-${name}.git`];
+}
+
+function resolveModuleRepoUrl(name: string): string {
+  const [preferred, legacy] = moduleRepoCandidates(name);
+  const probe = (url: string) =>
+    spawnSync('git', ['ls-remote', '--exit-code', '--heads', url, 'main'], {
+      stdio: 'ignore',
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }).status === 0;
+  if (probe(preferred)) return preferred;
+  return probe(legacy) ? legacy : preferred;
 }
 
 async function pickStage(stages: string[]): Promise<string | undefined> {

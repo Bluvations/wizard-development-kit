@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Module repos are now named `bluvations/conjure-<name>`. `add-module <name>` clones
+  `conjure-<name>` and falls back to the legacy `wdk-<name>` repo if it doesn't exist.
+
 ## 0.2.0
 
 - Guided setup for modules: `module-config.json` gains a `setup` v2 block with
@@ -14,7 +19,8 @@
   as defaults.
 - `WdkModule.getSetup<T>(name, fallback)` reads typed setup answers from the
   loaded config.
-- Fix: foundation stack now keeps the ConfigWriter provider up to date.
+- Fix: the foundation stack writes its outputs only after its config table exists
+  (previously the first `add-stage` could race).
 
 ## 0.1.0
 

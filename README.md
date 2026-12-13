@@ -24,7 +24,7 @@ npx conjure deploy-all dev          # deploy every module in dependency order
 ```
 
 Other commands: `npx conjure synth <stage> <module>`, `npx conjure synth-all <stage>`,
-`npx conjure add-module <name>` (installs a `bluvations/wdk-<name>` module and runs its
+`npx conjure add-module <name>` (installs a `bluvations/conjure-<name>` module and runs its
 guided setup; `--stage`, `--answers <file>`, `--yes`),
 `npx conjure configure <module-dir>` (re-run a module's guided setup),
 `npx conjure doctor`, `npx conjure destroy <stage> [module] [--dry-run]`.
