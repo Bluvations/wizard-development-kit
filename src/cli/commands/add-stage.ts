@@ -32,6 +32,10 @@ function getAwsProfiles(): string[] {
 }
 
 function getDefaultRegion(profile: string): string {
+  // "inherit" uses the current environment's credentials, so prefer its region.
+  if (profile === 'inherit' && (process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION)) {
+    return (process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION) as string;
+  }
   try {
     const configPath = path.join(os.homedir(), '.aws', 'config');
     if (fs.existsSync(configPath)) {

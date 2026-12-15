@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.8
+
+- `add-module`/`configure` no longer rewrite `module-config.json` when it already declares every
+  setup input, so module clones stay clean for `git pull`.
+- `add-stage` preselects the current environment's region for the `inherit` profile.
+- `destroy`: the foundation prompt now says its KMS key, config table and access-logs bucket are
+  retained (they were never deleted).
+
 ## 0.2.7
 
 - Fix: `createOutput` with an empty value (e.g. a disabled feature) no longer creates an export —

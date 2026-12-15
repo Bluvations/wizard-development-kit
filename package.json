@@ -1,6 +1,6 @@
 {
   "name": "@bluvations/wizard-development-kit",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Wizard Development Kit (WDK) — deploy Conjure CX module repos interdependently across stages, with or without the conjure CLI.",
   "license": "Apache-2.0",
   "type": "commonjs",

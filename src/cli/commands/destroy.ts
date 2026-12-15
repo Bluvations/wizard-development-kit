@@ -75,7 +75,7 @@ export function createDestroyCommand(): Command {
           name: 'confirmFoundation',
           message:
             `Also destroy the foundation stack (${prefix}-${stageName}-foundation)? ` +
-            'This removes the config table, KMS key and access-logs bucket for the stage.',
+            'The stack is removed, but its KMS key, config table and access-logs bucket are retained (delete them manually if you no longer need them).',
           initial: false,
         });
         if (!confirmFoundation) {

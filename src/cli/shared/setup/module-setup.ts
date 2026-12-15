@@ -123,8 +123,13 @@ export async function runModuleSetup(opts: ModuleSetupOptions): Promise<ModuleSe
     propNames
   );
   const onDisk = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as ModuleConfig;
-  onDisk.requiredInputs = merged;
-  fs.writeFileSync(configPath, JSON.stringify(onDisk, null, 2));
+  const current = new Set(onDisk.requiredInputs ?? []);
+  // Only rewrite when something is missing, so a module that already declares its setup inputs stays
+  // unmodified in its git clone (and `git pull` keeps working).
+  if (merged.some((k) => !current.has(k))) {
+    onDisk.requiredInputs = merged;
+    fs.writeFileSync(configPath, JSON.stringify(onDisk, null, 2));
+  }
 
   return 'saved';
 }
