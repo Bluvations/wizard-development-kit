@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- Fix: required `<module>.setup.*` keys that only a hook sets (in some modes) are saved as `null`
+  when unset, so synth doesn't fail with missing inputs.
+
 ## 0.2.5
 
 - Fix: setup hooks (`setup/hook.mjs`) now load from the published CLI (the compiled build

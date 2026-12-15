@@ -465,6 +465,25 @@ describe('runModuleSetup', () => {
     expect(updated.requiredInputs).toContain('fixture.setup.a');
     fs.rmSync(dir, { recursive: true, force: true });
   });
+
+  it('saves required hook-only setup keys as null when the hook did not set them', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdk-setup-'));
+    const config: ModuleConfig = {
+      moduleName: 'fixture',
+      requiredInputs: ['fixture.setup.a', 'fixture.setup.hookOnly', 'foundation.X'],
+      setup: { version: 2, steps: [{ id: 's1', title: 'One', questions: [{ propertyName: 'a', type: 'text', message: 'a?' }] }] },
+    };
+    fs.writeFileSync(path.join(dir, 'module-config.json'), JSON.stringify(config));
+    const sent: any[] = [];
+    await runModuleSetup({
+      moduleDir: dir, moduleConfig: config, stage: 'dev', prefix: 'acme',
+      presets: { a: 'x' }, yes: true, prompter: new FakePrompter(),
+      client: { send: async (c: unknown) => (sent.push(c), {}) },
+    });
+    const props = sent.flatMap((c) => JSON.stringify(c).match(/"propertyName":\{"S":"([^"]+)"/g) ?? []);
+    expect(props.join()).toContain('hookOnly');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe('WdkModule.getSetup', () => {

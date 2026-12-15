@@ -90,6 +90,16 @@ export async function runModuleSetup(opts: ModuleSetupOptions): Promise<ModuleSe
     return 'cancelled';
   }
 
+  // Every required `<module>.setup.*` key must exist at synth time, including keys only a hook sets
+  // in some modes (e.g. existing-instance details in create mode): save those as null.
+  const setupPrefix = `${opts.moduleConfig.moduleName}.setup.`;
+  for (const key of opts.moduleConfig.requiredInputs ?? []) {
+    if (key.startsWith(setupPrefix)) {
+      const prop = key.slice(setupPrefix.length);
+      if (!Object.prototype.hasOwnProperty.call(result.answers, prop)) result.answers[prop] = null;
+    }
+  }
+
   if (opts.client) {
     const tableName = getConfigTableName(opts.prefix, opts.stage);
     const n = await writeSetupAnswers(
