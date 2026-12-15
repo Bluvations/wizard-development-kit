@@ -117,6 +117,8 @@ export class ConfigWriter extends Construct {
       new cr.AwsCustomResource(this, resourceId, {
         onCreate: call,
         onUpdate: call,
+        // BatchWriteItem is in Lambda's bundled SDK; skip downloading the latest SDK on every run.
+        installLatestAwsSdk: false,
         policy: cr.AwsCustomResourcePolicy.fromSdkCalls({ resources: [tableArn] }),
       });
     });

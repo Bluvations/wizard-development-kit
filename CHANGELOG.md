@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5
+
+- Fix: setup hooks (`setup/hook.mjs`) now load from the published CLI (the compiled build
+  turned `import()` into `require()`, which can't load ESM).
+- `add-stage` asks for the region once, preselecting the profile's default region.
+- Foundation: use `pointInTimeRecoverySpecification`; the config writer no longer downloads
+  the latest AWS SDK on every deploy (`installLatestAwsSdk: false`).
+- `init` no longer triggers Node's DEP0190 warning when installing dependencies.
+
 ## 0.2.4
 
 - Fix: the foundation access-logs bucket now allows S3 server access log delivery

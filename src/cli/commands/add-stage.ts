@@ -114,25 +114,12 @@ export function createAddStageCommand(): Command {
           name: 'region',
           message: 'Select AWS region:',
           choices: AWS_REGIONS.map((r) => ({ title: r, value: r })),
-          initial: 0,
+          // Preselect the chosen profile's default region.
+          initial: (_prev: unknown, values: { awsProfile?: string }) =>
+            Math.max(0, AWS_REGIONS.indexOf(getDefaultRegion(values.awsProfile ?? 'inherit'))),
         },
       ]);
       if (!answers.stageName) return;
-
-      // Re-ask region with the profile's default region preselected.
-      const defaultRegion = getDefaultRegion(answers.awsProfile);
-      if (defaultRegion !== answers.region) {
-        const regionIdx = AWS_REGIONS.indexOf(defaultRegion);
-        const regionAnswer = await prompts({
-          type: 'select',
-          name: 'region',
-          message: `Select AWS region (profile default: ${defaultRegion}):`,
-          choices: AWS_REGIONS.map((r) => ({ title: r, value: r })),
-          initial: regionIdx >= 0 ? regionIdx : 0,
-        });
-        if (!regionAnswer.region) return;
-        answers.region = regionAnswer.region;
-      }
 
       console.log(pc.cyan('\n   Retrieving AWS account number...'));
       const defaultAccount = await getAwsAccountNumber(answers.awsProfile, answers.region);

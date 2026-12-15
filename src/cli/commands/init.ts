@@ -200,7 +200,7 @@ export function createInitCommand(): Command {
 
       console.log('\n📦 Installing dependencies...');
       const ok = await new Promise<boolean>((resolve) => {
-        const p = spawn('npm', ['install'], { cwd: process.cwd(), stdio: 'inherit', shell: true });
+        const p = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install'], { cwd: process.cwd(), stdio: 'inherit' });
         p.on('close', (code) => resolve(code === 0));
         p.on('error', () => resolve(false));
       });

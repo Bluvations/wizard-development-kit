@@ -504,3 +504,16 @@ describe('WdkModule.getSetup', () => {
     expect(stack.read.raw).toBe('not json {');
   });
 });
+
+describe('compiled hook loader (dist)', () => {
+  const distHook = path.join(__dirname, '..', 'dist', 'cli', 'shared', 'setup', 'hook.js');
+  it.skipIf(!fs.existsSync(distHook))('loads an .mjs hook from the compiled CommonJS build', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdk-disthook-'));
+    fs.writeFileSync(path.join(dir, 'hook.mjs'), 'export async function validate() { return "ok-from-esm"; }');
+    const script = `require(${JSON.stringify(distHook)}).loadSetupHook(${JSON.stringify(dir)}, 'hook.mjs')
+      .then((h) => h.validate()).then((v) => process.stdout.write(String(v)))
+      .catch((e) => { process.stdout.write('ERR ' + e.message); });`;
+    const out = require('child_process').execFileSync(process.execPath, ['-e', script]).toString();
+    expect(out).toBe('ok-from-esm');
+  });
+});

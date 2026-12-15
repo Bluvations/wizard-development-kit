@@ -72,7 +72,7 @@ export class FoundationStack extends WdkModule<FoundationStackProps> {
       partitionKey: { name: 'stackName', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'propertyName', type: dynamodb.AttributeType.STRING },
       encryption: dynamodb.TableEncryption.AWS_MANAGED,
-      pointInTimeRecovery: true,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       deletionProtection: true,
     });
