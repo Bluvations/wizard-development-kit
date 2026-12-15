@@ -93,6 +93,29 @@ describe('WdkModule synth (plain CDK, no wdk files)', () => {
   });
 });
 
+describe('WdkModule outputs', () => {
+  it('does not export empty values (CloudFormation rejects them) but still publishes them', () => {
+    class EmptyOut extends WdkModule {
+      protected initialize(): void {
+        this.createOutput('Off', '', 'string', true);
+        this.createOutput('On', 'x', 'string', true);
+      }
+    }
+    const app = makeApp({});
+    const stack = new EmptyOut(app, 'acme-dev-e', {
+      prefixName: 'acme', stageName: 'dev', moduleName: 'e', publishOutputs: true,
+      env: { account: '123456789012', region: 'us-east-1' },
+    });
+    const t = Template.fromStack(stack).toJSON();
+    const outs = Object.values(t.Outputs) as any[];
+    expect(outs.find((o) => o.Export?.Name === 'acme-dev-e-On')).toBeTruthy();
+    expect(outs.some((o) => o.Export?.Name === 'acme-dev-e-Off')).toBe(false);
+    const writer = Object.values(t.Resources as Record<string, any>).find((r) => r.Type === 'Custom::AWS');
+    expect(JSON.parse(writer.Properties.Create).parameters.RequestItems['acme-dev-config'].map(
+      (w: any) => w.PutRequest.Item.propertyName.S)).toEqual(['Off', 'On']);
+  });
+});
+
 describe('FoundationStack synth', () => {
   it('creates KMS key (rotation on), access-logs bucket, config table', () => {
     const app = makeApp({

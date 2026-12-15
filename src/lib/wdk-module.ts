@@ -135,9 +135,13 @@ export abstract class WdkModule<T extends WdkModuleProps = WdkModuleProps> exten
    * config table when `wdk:publishOutputs=true`.
    */
   protected createOutput(name: string, value: string, type: string = 'string', shareable = false): void {
+    // CloudFormation rejects empty export values, so an empty literal (e.g. a disabled feature) is
+    // emitted without an export; it is still published to the config table as "".
+    const empty = !cdk.Token.isUnresolved(value) && value.trim() === '';
     new cdk.CfnOutput(this, name, {
-      value,
-      exportName: `${this.prefixName}-${this.stageName}-${this.moduleName}-${name}`,
+      value: empty ? '-' : value,
+      description: empty ? 'Not set (feature disabled)' : undefined,
+      exportName: empty ? undefined : `${this.prefixName}-${this.stageName}-${this.moduleName}-${name}`,
     });
     if (shareable) {
       this.moduleOutputs.push({ propertyName: name, value, type });

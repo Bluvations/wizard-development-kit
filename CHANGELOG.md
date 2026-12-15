@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- Fix: `createOutput` with an empty value (e.g. a disabled feature) no longer creates an export —
+  CloudFormation rejects empty exports. The value is still published to the config table as "".
+
 ## 0.2.6
 
 - Fix: required `<module>.setup.*` keys that only a hook sets (in some modes) are saved as `null`
