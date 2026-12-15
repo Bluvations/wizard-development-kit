@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- Fix: the foundation access-logs bucket now allows S3 server access log delivery
+  (`logging.s3.amazonaws.com`, same account), so WdkS3 access logs actually arrive.
+
 ## 0.2.3
 
 - Fix: non-string values in `-c wdk:inputs` / inputs files (arrays, booleans, numbers) are stored as

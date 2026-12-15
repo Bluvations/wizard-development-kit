@@ -112,6 +112,9 @@ describe('FoundationStack synth', () => {
 
     t.hasResourceProperties('AWS::KMS::Key', { EnableKeyRotation: true });
     t.hasResourceProperties('AWS::S3::Bucket', { BucketName: 'acme-dev-access-logs' });
+    const policies = Object.values(t.findResources('AWS::S3::BucketPolicy')) as any[];
+    const statements = policies.flatMap((p) => p.Properties.PolicyDocument.Statement);
+    expect(statements.some((s: any) => s.Sid === 'S3ServerAccessLogsPolicy' && s.Principal?.Service === 'logging.s3.amazonaws.com')).toBe(true);
     t.hasResourceProperties('AWS::DynamoDB::Table', {
       TableName: 'acme-dev-config',
       KeySchema: [
